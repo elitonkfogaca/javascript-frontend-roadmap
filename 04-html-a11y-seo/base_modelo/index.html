@@ -1,0 +1,31 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Gestão de Motoristas - Acessível</title>
+</head>
+<body>
+  <header>
+    <h1>Painel de Gestão de Transportes</h1>
+  </header>
+
+  <main>
+    <section aria-labelledby="titulo-cadastro">
+      <h2 id="titulo-cadastro">Cadastrar Novo Motorista</h2>
+      
+      <form id="form-motorista">
+        <div>
+          <label for="nome">Nome Completo:</label>
+          <input type="text" id="nome" name="nome" required aria-required="true">
+        </div>
+        
+        <button type="submit" aria-label="Enviar cadastro do motorista">Cadastrar</button>
+      </form>
+    </section>
+
+    <!-- Região de Alertas Acessíveis -->
+    <div id="status-alerta" aria-live="polite"></div>
+  </main>
+</body>
+</html>
