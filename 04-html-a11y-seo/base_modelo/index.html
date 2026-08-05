@@ -3,7 +3,23 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Gestão de Motoristas - Acessível</title>
+  <meta name="description" content="Sistema Acessível de Gestão de Transportes e Motoristas de Frota">
+  <title>Cadastro Acessível de Motoristas — Gestão de Transportes</title>
+  <style>
+    body { font-family: system-ui, sans-serif; background: #0f172a; color: #f8fafc; margin: 0; padding: 0; }
+    header { background: #1e293b; padding: 1.5rem; text-align: center; border-bottom: 2px solid #38bdf8; }
+    main { max-width: 800px; margin: 2rem auto; padding: 0 1rem; }
+    .card { background: rgba(30, 41, 59, 0.8); padding: 2rem; border-radius: 0.75rem; border: 1px solid rgba(255, 255, 255, 0.1); }
+    .form-group { margin-bottom: 1.25rem; display: flex; flex-direction: column; gap: 0.5rem; }
+    label { font-weight: bold; color: #e2e8f0; }
+    input { padding: 0.75rem; border-radius: 0.375rem; border: 1px solid #475569; background: #0f172a; color: #fff; }
+    input:focus-visible { outline: 2px solid #38bdf8; outline-offset: 2px; }
+    button { padding: 0.75rem 1.5rem; background: #0284c7; color: white; border: none; border-radius: 0.375rem; cursor: pointer; font-weight: bold; }
+    button:focus-visible { outline: 2px solid #38bdf8; outline-offset: 2px; }
+    .erro-msg { color: #f87171; font-size: 0.875rem; display: none; }
+    .alerta-status { margin-top: 1rem; padding: 1rem; border-radius: 0.375rem; background: #065f46; color: #34d399; font-weight: bold; }
+    footer { text-align: center; padding: 2rem; color: #64748b; font-size: 0.875rem; }
+  </style>
 </head>
 <body>
   <header>
@@ -11,21 +27,88 @@
   </header>
 
   <main>
-    <section aria-labelledby="titulo-cadastro">
+    <section aria-labelledby="titulo-cadastro" class="card">
       <h2 id="titulo-cadastro">Cadastrar Novo Motorista</h2>
       
-      <form id="form-motorista">
-        <div>
-          <label for="nome">Nome Completo:</label>
-          <input type="text" id="nome" name="nome" required aria-required="true">
+      <form id="form-motorista" novalidate>
+        <div class="form-group">
+          <label for="input-nome">Nome Completo:</label>
+          <input 
+            type="text" 
+            id="input-nome" 
+            name="nome" 
+            required 
+            aria-required="true"
+            aria-describedby="erro-nome"
+          >
+          <span id="erro-nome" class="erro-msg" role="alert">Por favor, informe o nome completo.</span>
+        </div>
+
+        <div class="form-group">
+          <label for="input-cnh">Número da CNH:</label>
+          <input 
+            type="text" 
+            id="input-cnh" 
+            name="cnh" 
+            required 
+            aria-required="true"
+            aria-describedby="erro-cnh"
+          >
+          <span id="erro-cnh" class="erro-msg" role="alert">Por favor, informe uma CNH válida de 9 dígitos.</span>
         </div>
         
-        <button type="submit" aria-label="Enviar cadastro do motorista">Cadastrar</button>
+        <button type="submit" aria-label="Enviar formulário de cadastro de motorista">
+          Cadastrar Motorista
+        </button>
       </form>
-    </section>
 
-    <!-- Região de Alertas Acessíveis -->
-    <div id="status-alerta" aria-live="polite"></div>
+      <!-- Região ARIA Live para leitores de tela narrarem a conclusão sem dar reload -->
+      <div id="alerta-status" aria-live="polite" class="alerta-status" style="display: none;"></div>
+    </section>
   </main>
+
+  <footer>
+    <p>&copy; 2026 Sistema Acessível de Transportes. WCAG 2.1 AA Compliant.</p>
+  </footer>
+
+  <script>
+    const form = document.querySelector("#form-motorista");
+    const alertaStatus = document.querySelector("#alerta-status");
+
+    form.addEventListener("submit", (e) => {
+      e.preventDefault();
+      
+      const nomeInput = document.querySelector("#input-nome");
+      const cnhInput = document.querySelector("#input-cnh");
+      const erroNome = document.querySelector("#erro-nome");
+      const erroCnh = document.querySelector("#erro-cnh");
+
+      let valido = true;
+
+      if (!nomeInput.value.trim()) {
+        erroNome.style.display = "block";
+        nomeInput.setAttribute("aria-invalid", "true");
+        valido = false;
+      } else {
+        erroNome.style.display = "none";
+        nomeInput.removeAttribute("aria-invalid");
+      }
+
+      if (!cnhInput.value.trim()) {
+        erroCnh.style.display = "block";
+        cnhInput.setAttribute("aria-invalid", "true");
+        valido = false;
+      } else {
+        erroCnh.style.display = "none";
+        cnhInput.removeAttribute("aria-invalid");
+      }
+
+      if (valido) {
+        alertaStatus.style.display = "block";
+        alertaStatus.textContent = `✅ Motorista '${nomeInput.value.trim()}' cadastrado com sucesso!`;
+        form.reset();
+      }
+    });
+  </script>
 </body>
 </html>

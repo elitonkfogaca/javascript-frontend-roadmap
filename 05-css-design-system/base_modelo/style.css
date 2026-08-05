@@ -1,32 +1,80 @@
 /* GABARITO DE REFERÊNCIA - Módulo 05 */
+/* Design System CSS Moderno: Custom Properties, HSL, Dark/Light Mode & Glassmorphism */
+
 :root {
-  --bg: #0f172a;
+  --font-sans: 'Inter', system-ui, -apple-system, sans-serif;
+  
+  /* HSL Tokens para Tema Claro (Light) */
+  --bg-hue: 220;
+  --bg-primary: hsl(var(--bg-hue), 20%, 97%);
+  --text-primary: hsl(var(--bg-hue), 25%, 10%);
+  --text-muted: hsl(var(--bg-hue), 15%, 45%);
+  --accent-color: hsl(210, 100%, 50%);
+  
+  --card-bg: rgba(255, 255, 255, 0.75);
+  --card-border: rgba(255, 255, 255, 0.4);
+  --card-shadow: 0 10px 30px -5px rgba(0, 0, 0, 0.05);
+}
+
+/* Tokens de Tema Escuro (Dark Mode) */
+[data-theme="dark"] {
+  --bg-primary: hsl(var(--bg-hue), 25%, 8%);
+  --text-primary: hsl(var(--bg-hue), 20%, 98%);
+  --text-muted: hsl(var(--bg-hue), 15%, 65%);
+  --accent-color: hsl(199, 89%, 48%);
+  
   --card-bg: rgba(30, 41, 59, 0.7);
-  --text: #f8fafc;
-  --accent: #38bdf8;
+  --card-border: rgba(255, 255, 255, 0.1);
+  --card-shadow: 0 10px 30px -5px rgba(0, 0, 0, 0.5);
 }
 
 body {
-  background-color: var(--bg);
-  color: var(--text);
-  font-family: 'Inter', sans-serif;
+  font-family: var(--font-sans);
+  background-color: var(--bg-primary);
+  color: var(--text-primary);
+  margin: 0;
+  padding: 2rem;
+  transition: background-color 0.3s ease, color 0.3s ease;
 }
 
+/* CSS Grid Auto-Responsivo para Métricas da Frota */
 .dashboard-grid {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
   gap: 1.5rem;
+  max-width: 1200px;
+  margin: 0 auto;
 }
 
+/* Card com Glassmorphism & Micro-animação na GPU */
 .metric-card {
   background: var(--card-bg);
-  backdrop-filter: blur(10px);
+  border: 1px solid var(--card-border);
+  box-shadow: var(--card-shadow);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  border-radius: 0.875rem;
   padding: 1.5rem;
-  border-radius: 0.75rem;
-  border: 1px solid rgba(255, 255, 255, 0.1);
-  transition: transform 0.2s ease;
+  transition: transform 0.2s cubic-bezier(0.4, 0, 0.2, 1), box-shadow 0.2s ease;
+  will-change: transform;
 }
 
 .metric-card:hover {
   transform: translateY(-4px);
+  box-shadow: 0 20px 35px -5px rgba(0, 0, 0, 0.15);
+}
+
+.metric-card h3 {
+  font-size: clamp(0.875rem, 1.5vw, 1rem);
+  color: var(--text-muted);
+  margin: 0 0 0.5rem 0;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+}
+
+.metric-card .value {
+  font-size: clamp(1.75rem, 3vw, 2.5rem);
+  font-weight: 800;
+  color: var(--accent-color);
+  margin: 0;
 }

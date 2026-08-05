@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Gestão de Motoristas - Event Delegation (Vanilla JS)</title>
+  <style>
+    body { font-family: system-ui, sans-serif; background: #0f172a; color: #f8fafc; margin: 0; padding: 2rem; }
+    .container { max-width: 800px; margin: 0 auto; background: rgba(30, 41, 59, 0.7); padding: 2rem; border-radius: 0.75rem; border: 1px solid rgba(255, 255, 255, 0.1); }
+    h1 { color: #38bdf8; }
+    .form-group { display: flex; gap: 1rem; margin-bottom: 1.5rem; }
+    input { flex: 1; padding: 0.75rem; border-radius: 0.5rem; border: 1px solid #475569; background: #1e293b; color: #fff; }
+    button { padding: 0.75rem 1.5rem; background: #0284c7; color: white; border: none; border-radius: 0.5rem; cursor: pointer; font-weight: bold; }
+    button:hover { background: #0369a1; }
+    table { width: 100%; border-collapse: collapse; margin-top: 1rem; }
+    th, td { text-align: left; padding: 0.75rem; border-bottom: 1px solid #334155; }
+    th { color: #94a3b8; }
+    .btn-excluir { background: #ef4444; padding: 0.4rem 0.8rem; font-size: 0.875rem; }
+    .btn-excluir:hover { background: #dc2626; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h1>🚛 Gestão de Motoristas (Vanilla JS + Event Delegation)</h1>
+
+    <form id="form-motorista">
+      <div class="form-group">
+        <input type="text" id="input-nome" placeholder="Nome Completo" required>
+        <input type="text" id="input-cpf" placeholder="CPF" required>
+        <input type="text" id="input-cnh" placeholder="CNH" required>
+        <button type="submit">Cadastrar</button>
+      </div>
+    </form>
+
+    <div class="form-group">
+      <input type="search" id="input-busca" placeholder="🔍 Pesquisar motorista por nome...">
+    </div>
+
+    <table>
+      <thead>
+        <tr>
+          <th>Nome</th>
+          <th>CPF</th>
+          <th>CNH</th>
+          <th>Ações</th>
+        </tr>
+      </thead>
+      <tbody id="tabela-body">
+        <!-- Linhas dinâmicas via JS -->
+      </tbody>
+    </table>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>
