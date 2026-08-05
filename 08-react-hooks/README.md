@@ -17,44 +17,36 @@ Ao final deste módulo, você será capaz de:
 
 ## 📖 1. Teoria & Conceitos Avançados
 
-### 1. O Ciclo de Vida do `useEffect`
+### 1. O Ciclo de Vida da Cleanup Function no `useEffect`
 
-Diferente dos métodos de ciclo de vida do antigo React baseado em classes (`componentDidMount`, `componentDidUpdate`), o `useEffect` trata de **Sincronização com Sistemas Externos**.
-
-```tsx
-useEffect(() => {
-  // 1. Efeito: Executado após a renderização da tela
-  const conexao = conectarServidorTelemetria(idCaminhao);
-
-  // 2. Cleanup Function: Executada ANTES da próxima re-execução do efeito ou quando o componente for desmontado!
-  return () => {
-    conexao.desconectar();
-  };
-}, [idCaminhao]); // Matriz de Dependências
+```
+[ Componente Monta ] ──► [ Executa Efeito (Sincroniza) ]
+                                   │
+                                   ▼ (Prop/Estado muda ou Componente Desmonta)
+                        [ EXECUTA CLEANUP FUNCTION (Limpa Efeito Antigo!) ]
+                                   │
+                                   ▼
+                        [ Executa Novo Efeito com Novos Dados ]
 ```
 
 ---
 
-## 🔬 2. Bastidores & Sob o Capô: Re-renders, Memoização & Referências
+## 🔬 2. Bastidores & Sob o Capô: Tabela de Estabilidade Referencial
 
-### 1. Por que componentes re-renderizam?
-
-Um componente React re-renderiza por APENAS 3 motivos:
-1. Seu estado interno (`useState`) mudou.
-2. Seu componente pai re-renderizou.
-3. Uma prop recebida mudou de referência.
-
-### 2. A regra da igualdade referencial (`useCallback` e `useMemo`)
-
-Toda vez que um componente renderiza, todas as funções e objetos criados dentro dele recebem **novos endereços na memória RAM**. Se você passar essa função como prop para um filho, o filho re-renderiza mesmo usando `React.memo`. O `useCallback` congela e mantém o mesmo endereço de memória da função!
+| Hook | O que Guarda na Memória | Dispara Re-render se Alterado? | Quando Usar |
+| :--- | :--- | :---: | :--- |
+| **`useState`** | Valor do Estado da UI | ✅ **SIM** | Dados que devem atualizar a tela imediatamente. |
+| **`useRef`** | Referência mutável em `.current` | ❌ **NÃO** | Guardar IDs de timers, seletores de DOM nativos. |
+| **`useMemo`** | Resultado **calculado** de uma função | ❌ Não (Guarda o retorno) | Evitar re-executar filtros/cálculos pesados em re-renders. |
+| **`useCallback`** | A **referência exata da função** | ❌ Não (Guarda a função) | Evitar que componentes filhos envolvidos em `React.memo` re-renderizem. |
 
 ---
 
 ## 💻 3. Código em Ação: Como a IA faz vs Como o Sênior faz
 
-### Cenário: Polling de Telemetria com Timer em `useEffect`
+### Cenário: Custom Hook `useTelemetria` com Polling Resiliente
 
-#### ❌ Como a IA normalmente faz (Vazamento grave de memória sem Cleanup):
+#### ❌ Como a IA normalmente faz (Vazamento de memória sem Cleanup e Stale Closure):
 ```tsx
 // Cuidado: Sem a função de retorno no useEffect, a cada re-render um NOVO setInterval é criado na memória RAM!
 useEffect(() => {
@@ -64,7 +56,7 @@ useEffect(() => {
 }, []); // Acumula dezenas de timers invisíveis rodando em segundo plano!
 ```
 
-#### ✅ Como um Engenheiro Frontend Sênior faz (Com Cleanup e Custom Hook):
+#### ✅ Como um Engenheiro Frontend Sênior faz (Com Cleanup e AbortController):
 ```tsx
 import { useEffect, useState } from "react";
 
@@ -73,18 +65,26 @@ export function useTelemetria(idVeiculo: string, intervaloMs = 5000) {
 
   useEffect(() => {
     let ativo = true;
+    const controller = new AbortController();
 
     async function buscar() {
-      const dados = await api.obterTelemetria(idVeiculo);
-      if (ativo) setTelemetria(dados);
+      try {
+        const res = await fetch(`/api/telemetria/${idVeiculo}`, { signal: controller.signal });
+        if (!res.ok) return;
+        const dados = await res.json();
+        if (ativo) setTelemetria(dados);
+      } catch (err) {
+        // Ignora erros de cancelamento normais
+      }
     }
 
     buscar();
     const intervalId = setInterval(buscar, intervaloMs);
 
-    // CLEANUP FUNCTION OBRIGATÓRIA: Cancela o timer e desativa a flag!
+    // CLEANUP FUNCTION OBRIGATÓRIA: Cancela o timer e a requisição HTTP!
     return () => {
       ativo = false;
+      controller.abort();
       clearInterval(intervalId);
     };
   }, [idVeiculo, intervaloMs]);
@@ -107,8 +107,8 @@ export function useTelemetria(idVeiculo: string, intervaloMs = 5000) {
 1. **Por que o React no Strict Mode (em Desenvolvimento) executa o `useEffect` duas vezes?**  
    *Resposta esperada:* Para ajudar os desenvolvedores a encontrarem **vazamentos de memória** e falta de funções de cleanup. O React simula a montagem, desmontagem e remontagem imediata do componente para garantir que o seu efeito limpa corretamente todos os recursos alocados.
 
-2. **Qual é a diferença entre `useRef` e `useState`?**  
-   *Resposta esperada:* Alterar um valor no `useState` aciona uma nova renderização do componente na tela. Alterar a propriedade `.current` de um `useRef` guarda o novo valor de forma síncrona **sem causar re-renderização** do componente.
+2. **O que é um Stale Closure dentro de um `useEffect`?**  
+   *Resposta esperada:* Ocorre quando um efeito captura variáveis do escopo da renderização anterior porque essas variáveis não foram declaradas na matriz de dependências. Como resultado, o efeito continua usando valores antigos e desatualizados do estado.
 
 ---
 

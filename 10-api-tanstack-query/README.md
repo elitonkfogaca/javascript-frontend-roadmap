@@ -24,65 +24,65 @@ Ao final deste módulo, você será capaz de:
 
 ---
 
-## 🔬 2. Bastidores & Sob o Capô: `staleTime` vs `gcTime`
+## 🔬 2. Bastidores & Sob o Capô: Lifecycle de `staleTime` vs `gcTime`
 
 ```
-[Requisição API] ──► [Salvo no Cache com Key: ['motoristas']]
-                            │
-                            ├───► staleTime (ex: 5 min): O dado é FRESCO. Não faz fetch no foco da janela.
-                            │
-                            └───► gcTime (ex: 30 min): O dado é GUARDADO na memória RAM.
-                                  Se o componente desmontar, o cache permanece por 30min antes da coleta de lixo.
+[Fetch Inicial] ──► [Salvo no Cache com Key: ['motoristas']] ──► (Inicia Timers)
+                                 │
+                                 ├───► staleTime (ex: 5 min): Dado é FRESCO. Não faz fetch no foco da janela.
+                                 │     (Após 5 min: Dado fica STALE. Fará re-fetch em segundo plano no próximo foco).
+                                 │
+                                 └───► gcTime (ex: 30 min): Dado PERMANECE no cache RAM.
+                                       Se o componente desmontar, o cache permanece por 30min antes da coleta de lixo.
 ```
 
 ---
 
 ## 💻 3. Código em Ação: Como a IA faz vs Como o Sênior faz
 
-### Cenário: Fetching e Invalidação de Lista de Motoristas
+### Cenário: Optimistic Updates para Alterar Status do Motorista em 0ms
 
-#### ❌ Como a IA normalmente faz (Com `useEffect` - Sem cache, sem retry, propenso a Race Conditions):
+#### ❌ Como a IA normalmente faz (Aguarda a API responder para atualizar a tela - UI lenta):
 ```tsx
-// Cuidado: Fetching com useEffect gera código prolixo, sem cache, sem retry e com re-renders desnecessários:
-const [motoristas, setMotoristas] = useState([]);
-const [loading, setLoading] = useState(true);
-
-useEffect(() => {
-  fetch("/api/motoristas")
-    .then((res) => res.json())
-    .then((data) => setMotoristas(data))
-    .finally(() => setLoading(false));
-}, []);
+// Ruim: O usuário clica e a interface fica travada esperando 1 segundo a API responder!
+const mutation = useMutation({
+  mutationFn: atualizarStatus,
+  onSuccess: () => queryClient.invalidateQueries({ queryKey: ["motoristas"] })
+});
 ```
 
-#### ✅ Como um Engenheiro Frontend Sênior faz (TanStack Query v5):
+#### ✅ Como um Engenheiro Frontend Sênior faz (Optimistic Update com Rollback):
 ```tsx
-import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
 
-export function useMotoristasQuery() {
-  return useQuery({
-    queryKey: ["motoristas"],
-    queryFn: async () => {
-      const res = await fetch("/api/motoristas");
-      if (!res.ok) throw new Error("Falha ao buscar motoristas");
-      return res.json();
-    },
-    staleTime: 1000 * 60 * 5, // 5 minutos sem requisições desnecessárias no banco!
-  });
-}
-
-export function useCriarMotoristaMutation() {
+export function useInativarMotoristaOptimistic() {
   const queryClient = useQueryClient();
 
   return useMutation({
-    mutationFn: (novoMotorista: MotoristaInput) =>
-      fetch("/api/motoristas", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(novoMotorista),
-      }),
-    onSuccess: () => {
-      // Invalida o cache para disparar re-fetch automático da lista atualizada!
+    mutationFn: (id: string) => fetch(`/api/motoristas/${id}/inativar`, { method: "PATCH" }),
+    
+    // 1. Executado antes da requisição sair!
+    onMutate: async (idInativado) => {
+      await queryClient.cancelQueries({ queryKey: ["motoristas"] });
+      const estadoAnterior = queryClient.getQueryData<Motorista[]>(["motoristas"]);
+
+      // Atualiza a tela INSTANTANEAMENTE (0ms):
+      queryClient.setQueryData<Motorista[]>(["motoristas"], (antigo) =>
+        antigo?.map((m) => (m.id === idInativado ? { ...m, ativo: false } : m))
+      );
+
+      return { estadoAnterior };
+    },
+
+    // 2. Se a API der erro, reverte a tela para o estado anterior:
+    onError: (err, id, context) => {
+      if (context?.estadoAnterior) {
+        queryClient.setQueryData(["motoristas"], context.estadoAnterior);
+      }
+    },
+
+    // 3. Re-sincroniza com o servidor no final:
+    onSettled: () => {
       queryClient.invalidateQueries({ queryKey: ["motoristas"] });
     },
   });
@@ -113,4 +113,4 @@ export function useCriarMotoristaMutation() {
 - [ ] Todas as chamadas de leitura de API utilizam `useQuery` com `queryKey` estruturada.
 - [ ] `staleTime` configurado evitando requisições HTTP redundantes.
 - [ ] Mutações (`useMutation`) utilizam `invalidateQueries` para atualizar as listas.
-- [ ] Polling de telemetria em tempo real usando `refetchInterval`.
+- [ ] Optimistic Updates implementados para ações de resposta instantânea na UI.

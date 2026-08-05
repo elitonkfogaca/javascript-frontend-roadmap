@@ -1,7 +1,7 @@
 # 📚 Módulo 05 — CSS Moderno, Layouts & Design System (Vanilla CSS / Tailwind)
 
 > **Tempo estimado:** 10 a 12 horas  
-> **Objetivo:** Dominar técnicas de estilização modernas (Flexbox, CSS Grid avançado, Variáveis CSS para temas Dark/Light, HSL, Glassmorphism, Micro-animações e Tipografia fluida com `clamp()`).
+> **Objetivo:** Dominar técnicas de estilização modernas (Flexbox, CSS Grid avançado, Variáveis CSS para temas Dark/Light, HSL, Glassmorphism, Micro-animações na GPU e Tipografia fluida com `clamp()`).
 
 ---
 
@@ -10,7 +10,7 @@
 Ao final deste módulo, você será capaz de:
 1. Criar sistemas de temas dinâmicos (Dark / Light Mode) usando **Custom Properties (CSS Variables)**.
 2. Dominar a diferença entre **Flexbox** (layouts 1D / alinhamento de itens) e **CSS Grid** (layouts 2D de dashboards complexos).
-3. Construir interfaces modernas com **Glassmorphism**, sombras suaves baseadas em **HSL** e micro-animações CSS (`transition` e `@keyframes`).
+3. Construir interfaces modernas com **Glassmorphism**, sombras suaves baseadas em **HSL** e micro-animações CSS aceleradas na GPU (`transform` e `opacity`).
 4. Utilizar tipografia fluida responsiva com a função `clamp(min, val, max)` e fontes modernas de alta legibilidade (ex: *Inter*, *Outfit*).
 
 ---
@@ -19,7 +19,7 @@ Ao final deste módulo, você será capaz de:
 
 ### 1. Sistema de Cores HSL (Hue, Saturation, Lightness)
 
-Diferente do formato Hexadecimal (`#38bdf8`), a notação **HSL** permite criar variações de opacidade, hover e temas de forma muito mais matemática e legível:
+Diferente do formato Hexadecimal (`#38bdf8`), a notação **HSL** permite criar variações de opacidade, hover e temas de forma matemática e legível:
 
 ```css
 :root {
@@ -36,15 +36,17 @@ Diferente do formato Hexadecimal (`#38bdf8`), a notação **HSL** permite criar 
 
 ---
 
-## 🔬 2. Bastidores & Sob o Capô: Flexbox vs CSS Grid no Dashboard
+## 🔬 2. Bastidores & Sob o Capô: Flexbox vs CSS Grid Matrix
 
-### Quando escolher cada um?
-
-* **Flexbox (1 Dimensão)**: Ideal para alinhar elementos em uma única linha ou coluna (ex: barra de navegação, alinhamento de ícone + texto em um botão, lista simples).
-* **CSS Grid (2 Dimensões)**: Ideal para estruturar a grade principal do Dashboard contendo linhas e colunas simultâneas (ex: layout de cards de métricas responsivos sem necessidade de Media Queries):
+| Funcionalidade | Flexbox | CSS Grid |
+| :--- | :--- | :--- |
+| **Dimensão** | 1 Dimension (Linha OU Coluna) | 2 Dimensions (Linhas E Colunas simultâneas) |
+| **Foco** | Conteúdo empurrando os limites (*Content-First*) | Layout ditando a posição dos itens (*Layout-First*) |
+| **Alinhamento** | Alinhamento perfeito de ícones, botões, navbars | Estruturação de Dashboards com cards responsivos |
+| **Auto Responsivo** | Exige `flex-wrap: wrap` | `repeat(auto-fit, minmax(280px, 1fr))` (Sem Media Queries!) |
 
 ```css
-/* Layout Responsivo Automático sem Media Queries! */
+/* Layout de Dashboard Auto-Responsivo sem Media Queries! */
 .dashboard-grid {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
@@ -91,6 +93,7 @@ Diferente do formato Hexadecimal (`#38bdf8`), a notação **HSL** permite criar 
   border: 1px solid var(--card-border);
   backdrop-filter: blur(12px); /* Glassmorphism! */
   transition: transform 0.2s cubic-bezier(0.4, 0, 0.2, 1), box-shadow 0.2s ease;
+  will-change: transform; /* Avisa o navegador para promover a camada para a GPU! */
 }
 
 .card-metrica:hover {
@@ -104,7 +107,7 @@ Diferente do formato Hexadecimal (`#38bdf8`), a notação **HSL** permite criar 
 ## 🧠 4. Como um Engenheiro Sênior Pensa
 
 1. **"Mobile-First Approach":** Escreva o CSS base pensando nas telas pequenas primeiro (dispositivos móveis), e adicione pontos de quebra (`@media (min-width: 768px)`) para expandir para tablets e desktops.
-2. **"Fluid Typography":** Use `font-size: clamp(1rem, 2vw + 0.5rem, 2rem)` para que a tipografia escale suavemente conforme o tamanho da janela.
+2. **"Fluid Typography":** Use `font-size: clamp(1rem, 2vw + 0.5rem, 2rem)` para que a tipografia escale suavemente conforme o tamanho da janela sem sobressaltos.
 
 ---
 
@@ -113,8 +116,8 @@ Diferente do formato Hexadecimal (`#38bdf8`), a notação **HSL** permite criar 
 1. **Qual é a vantagem da propriedade `box-sizing: border-box` no reset global de CSS?**  
    *Resposta esperada:* Por padrão (`content-box`), adicionar `padding` ou `border` aumenta a largura total calculada do elemento. Com `border-box`, a largura declarada (`width`) inclui o padding e a borda, facilitando o cálculo preciso de layouts.
 
-2. **O que é o Glassmorphism e quais propriedades CSS são necessárias para alcançá-lo?**  
-   *Resposta esperada:* É uma tendência de design que simula um efeito de vidro fosco translúcido. Requer uma cor de fundo com transparência (`rgba` ou `hsla`), uma borda sutil semitransparente e a propriedade `backdrop-filter: blur(...)`.
+2. **O que faz o seletor `repeat(auto-fit, minmax(250px, 1fr))` no CSS Grid?**  
+   *Resposta esperada:* Cria o número máximo de colunas que couberem na tela com no mínimo 250px de largura cada. Se a tela diminuir, o CSS Grid automaticamente reposiciona os cards para a linha de baixo sem precisar de nenhuma Media Query manual!
 
 ---
 
@@ -123,4 +126,4 @@ Diferente do formato Hexadecimal (`#38bdf8`), a notação **HSL** permite criar 
 - [ ] Variáveis CSS (`:root`) definidas para cores, espaçamentos e tipografia.
 - [ ] Suporte a Dark Mode implementado via atributo `data-theme="dark"`.
 - [ ] Dashboard estruturado com `display: grid` e `repeat(auto-fit, minmax(...))`.
-- [ ] Micro-animações e transições suaves configuradas no hover.
+- [ ] Micro-animações e transições suaves configuradas na GPU com `transform`.

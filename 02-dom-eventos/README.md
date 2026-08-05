@@ -1,85 +1,119 @@
 # 📚 Módulo 02 — Manipulação de DOM & Eventos (Vanilla JS)
 
 > **Tempo estimado:** 10 a 12 horas  
-> **Objetivo:** Manipular a Árvore DOM nativa com máxima performance, compreender o mecanismo de Event Delegation, capturar eventos de teclado/formulário e criar interfaces dinâmicas sem depender de frameworks.
+> **Objetivo:** Manipular a Árvore DOM nativa com alta performance, compreender o mecanismo de Event Delegation, capturar eventos de teclado/formulário e entender o ciclo de renderização do navegador (**Reflow, Repaint & Composite**).
 
 ---
 
 ## 🎯 Objetivos de Aprendizagem
 
 Ao final deste módulo, você será capaz de:
-1. Compreender a estrutura da **DOM Tree (Document Object Model)** e o impacto de manipulações de DOM no ciclo de renderização do navegador (**Reflow e Repaint**).
-2. Utilizar seletores nativos modernos com precisão: `querySelector`, `querySelectorAll`, `closest`, `matches`.
-3. Dominar o padrão de alta performance **Event Delegation**: registrar manipuladores de eventos no elemento pai para economizar memória e lidar com elementos criados dinamicamente.
-4. Compreender as três fases dos eventos: **Capturing Phase, Target Phase e Bubbling Phase**.
+1. Compreender a relação entre a **DOM Tree**, a **CSSOM Tree** e a **Render Tree** no motor de renderização dos navegadores (Blink/Gecko).
+2. Distinguir o custo de performance entre operações que disparam **Reflow** (Layout), **Repaint** (Pintura) ou apenas **Composite** (Composição via GPU).
+3. Utilizar seletores nativos modernos com precisão: `querySelector`, `querySelectorAll`, `closest`, `matches`.
+4. Dominar o padrão **Event Delegation**: registrar manipuladores no pai para economizar memória e tratar nós criados dinamicamente.
+5. Entender as três fases dos eventos: **Capturing Phase, Target Phase e Bubbling Phase**.
 
 ---
 
 ## 📖 1. Teoria & Conceitos Avançados
 
-### 1. Seletores Modernos e o método `closest()`
+### 1. Como o Navegador Renderiza uma Página Web
 
-Em vez de encadear navegações frágeis pelo DOM como `element.parentElement.parentElement`, o JavaScript moderno oferece o método `.closest(seletor)`:
-
-```javascript
-// Busca o ancestral mais próximo que atenda ao seletor CSS especificado:
-const cardLinha = evento.target.closest(".card-motorista");
 ```
+[HTML]  ──► [DOM Tree]   ──┐
+                           ├──► [Render Tree] ──► [Layout / Reflow] ──► [Paint / Repaint] ──► [Composite (GPU)]
+[CSS]   ──► [CSSOM Tree] ──┘
+```
+
+### 2. O Custo das Alterações no DOM
+
+| Operação CSS | Altera Geometria? | Dispara Reflow? | Dispara Repaint? | Custo no Browser |
+| :--- | :---: | :---: | :---: | :--- |
+| Alterar `width`, `height`, `margin`, `fontSize` | ✅ Sim | ✅ **SIM** | ✅ **SIM** | 🔴 Péssimo (Re-calcula o layout de toda a página) |
+| Alterar `color`, `background-color`, `box-shadow` | ❌ Não | ❌ Não | ✅ **SIM** | 🟡 Moderado (Re-pinta pixels na tela) |
+| Alterar `transform: translate(...)`, `opacity` | ❌ Não | ❌ Não | ❌ Não | 🟢 **Ultrarrápido** (Processado direto na Placa de Vídeo / GPU) |
 
 ---
 
-## 🔬 2. Bastidores & Sob o Capô: Reflow, Repaint & Event Delegation
+## 🔬 2. Bastidores & Sob o Capô: Event Delegation & Event Bubbling
 
-### 1. Reflow vs Repaint
+### 1. As 3 Fases de um Evento no DOM
 
-Toda vez que você altera a estrutura geométrica do DOM (largura, altura, adição/remoção de nós), o navegador executa um **Reflow** (re-cálculo da posição física de cada elemento na tela), seguido de um **Repaint** (re-pintura de pixels).
-
-* **Reflow é caro!** Alterar a propriedade `.innerHTML` dentro de um laço `for` de 1.000 itens causa 1.000 Reflows e trava o navegador.
-* **Solução:** Use `DocumentFragment` ou acumule as alterações em memória para realizar uma única alteração no DOM.
-
-### 2. Event Delegation
-
-Em vez de pendurar 1.000 event listeners individuais em uma tabela com 1.000 linhas:
+Quando você clica em um botão dentro de uma linha de tabela, o evento realiza um caminho em forma de "U":
 
 ```
-Padrão Ruim (1000 Listeners):
-[ <tr> Listener ] [ <tr> Listener ] ... [ <tr> Listener ] -> Alto consumo de memória!
-
-Event Delegation (1 Listener no <tbody>):
-[ <tbody> LISTENER ÚNICO ] ◄── Intercepta o evento subindo via Bubbling!
+[ window ] ──────────────────────────┐ (1. Capturing Phase - Descida)
+   │                                 │
+   ▼                                 ▲
+[ document ]                         │
+   │                                 │
+   ▼                                 │ (3. Bubbling Phase - Subida)
+[ <tbody> ]                          │  ◄── O Event Delegation escuta AQUI!
+   │                                 │
+   ▼                                 │
+[ <button id="btn"> ] ───────────────┘ (2. Target Phase - Alvo do Clique)
 ```
 
 ---
 
 ## 💻 3. Código em Ação: Como a IA faz vs Como o Sênior faz
 
-### Cenário: Tabela Interativa de Motoristas com Exclusão Dinâmica
+### Cenário: Renderização e Exclusão Dinâmica de Tabela de Motoristas
 
-#### ❌ Como a IA normalmente faz (Vazamento de memória com listeners individuais):
+#### ❌ Como a IA normalmente faz (Inner HTML desprotegido contra XSS e múltiplos Reflows no loop):
 ```javascript
-// Adiciona um listener para CADA botão de exclusão:
-document.querySelectorAll(".btn-excluir").forEach((btn) => {
-  btn.addEventListener("click", (e) => {
-    e.target.parentElement.parentElement.remove();
+function renderizarTabelaRuim(motoristas) {
+  const tbody = document.querySelector("#tbody");
+  tbody.innerHTML = "";
+
+  // BUG 1: Reflow a cada iteração! BUG 2: Vulnerabilidade a XSS se motorista.nome contiver scripts!
+  motoristas.forEach((m) => {
+    tbody.innerHTML += `<tr><td>${m.nome}</td><td><button onclick="excluir('${m.id}')">X</button></td></tr>`;
   });
-});
+}
 ```
-*Problema:* Se novos motoristas forem adicionados dinamicamente à tabela via AJAX/Fetch, os novos botões NÃO terão o listener associado e o clique não funcionará!
 
-#### ✅ Como um Engenheiro Frontend Sênior faz (Event Delegation no Tbody):
+#### ✅ Como um Engenheiro Frontend Sênior faz (DocumentFragment + Event Delegation):
 ```javascript
-const tbody = document.querySelector("#tabela-motoristas-body");
+function renderizarTabelaPerformática(motoristas) {
+  const tbody = document.querySelector("#tbody");
+  tbody.textContent = ""; // Limpa sem interpretar HTML!
 
-// Um único listener intercepta cliques em botões atuais E FUTUROS:
-tbody.addEventListener("click", (event) => {
-  const btnExcluir = event.target.closest("[data-acao='excluir']");
-  if (!btnExcluir) return;
+  // DocumentFragment acumula alterações em memória RAM sem disparar Reflow no DOM real:
+  const fragmento = document.createDocumentFragment();
 
-  const idMotorista = btnExcluir.dataset.id;
-  excluirMotoristaPorId(idMotorista);
+  motoristas.forEach((m) => {
+    const tr = document.createElement("tr");
+    
+    const tdNome = document.createElement("td");
+    tdNome.textContent = m.nome; // Seguro contra XSS!
 
-  const linhaTr = btnExcluir.closest("tr");
-  linhaTr?.remove();
+    const tdAcao = document.createElement("td");
+    const btnExcluir = document.createElement("button");
+    btnExcluir.type = "button";
+    btnExcluir.dataset.action = "excluir";
+    btnExcluir.dataset.id = m.id;
+    btnExcluir.textContent = "Excluir";
+
+    tdAcao.appendChild(btnExcluir);
+    tr.appendChild(tdNome);
+    tr.appendChild(tdAcao);
+    fragmento.appendChild(tr);
+  });
+
+  // Insere todas as linhas de uma única vez (APENAS 1 REFLOW!):
+  tbody.appendChild(fragmento);
+}
+
+// Event Delegation no Tbody para tratar cliques atuais E FUTUROS:
+document.querySelector("#tbody").addEventListener("click", (event) => {
+  const btn = event.target.closest("[data-action='excluir']");
+  if (!btn) return;
+
+  const id = btn.dataset.id;
+  excluirMotorista(id);
+  btn.closest("tr")?.remove();
 });
 ```
 
@@ -87,24 +121,25 @@ tbody.addEventListener("click", (event) => {
 
 ## 🧠 4. Como um Engenheiro Sênior Pensa
 
-1. **"Event Delegation por Padrão":** Sempre que houver listas, tabelas ou galerias dinâmicas, registre o ouvinte de eventos no elemento container ancestral.
-2. **"Evite InnerHTML para Conteúdo de Usuário":** Utilizar `element.innerHTML = inputDoUsuario` expõe sua aplicação a vulnerabilidades críticas de **XSS (Cross-Site Scripting)**. Use `textContent` ou `createElement`.
+1. **"Use GPU-Accelerated Animations":** Para micro-animações de hover ou cards deslizando, use APENAS `transform` e `opacity`. Elas rodam na GPU e não travam a thread principal do JavaScript.
+2. **"Never Trust Input Data in innerHTML":** Ao exibir dados digitados por usuários ou vindos de APIs externas, use `element.textContent` para evitar **Cross-Site Scripting (XSS)**.
 
 ---
 
 ## ❓ 5. Perguntas de Entrevista Técnica
 
-1. **Explique a diferença entre Event Bubbling e Event Capturing.**  
-   *Resposta esperada:* No Event Capturing (fase de descida), o evento viaja do nó raiz `window` até o nó alvo. No Event Bubbling (fase de subida), o evento se propaga do nó alvo de volta até a raiz `window`. O padrão do `addEventListener` é escutar na fase de Bubbling.
+1. **O que é o `IntersectionObserver` e por que ele é muito mais performático que ouvir o evento `window.addEventListener('scroll')`?**  
+   *Resposta esperada:* O evento de `scroll` dispara centenas de vezes por segundo na thread principal, exigindo cálculos manuais com `getBoundingClientRect()` que forçam Reflows. O `IntersectionObserver` é uma API nativa assíncrona otimizada pelo browser que avisa quando um elemento entra ou sai da tela sem travar a UI (ideal para Lazy Loading de imagens e Infinite Scroll).
 
-2. **Para que serve o método `e.preventDefault()` e `e.stopPropagation()`?**  
-   *Resposta esperada:* `preventDefault()` cancela o comportamento padrão que o navegador executaria para aquele evento (ex: impede a submissão e reload de um formulário ou a navegação de um link `<a>`). `stopPropagation()` impede que o evento continue subindo na árvore DOM para os elementos pais (interrompe o Bubbling).
+2. **Qual é a diferença entre `e.target` e `e.currentTarget` em um manipulador de evento?**  
+   *Resposta esperada:* `e.target` é o elemento exato que disparou o evento (o nó mais profundo no Target Phase). `e.currentTarget` é o elemento no qual o event listener foi registrado (o elemento pai no Event Delegation).
 
 ---
 
 ## 📋 6. Checklist de Revisão
 
-- [ ] Sei a diferença entre Reflow e Repaint e como evitar Reflows em laços.
-- [ ] Sei usar `.closest(seletor)` para navegar com segurança pela árvore DOM.
+- [ ] Entendo o fluxo de renderização: DOM -> CSSOM -> Render Tree -> Reflow -> Repaint -> Composite.
+- [ ] Sei criar listas dinâmicas usando `DocumentFragment` para evitar múltiplos Reflows.
 - [ ] Sei implementar o padrão Event Delegation usando atributos `data-*`.
-- [ ] Sei capturar a submissão de formulários com `e.preventDefault()`.
+- [ ] Entendo a diferença entre `e.target` e `e.currentTarget`.
+- [ ] Evito o uso desprotegido de `innerHTML` para prevenir ataques XSS.

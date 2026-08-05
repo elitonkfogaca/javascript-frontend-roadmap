@@ -17,12 +17,12 @@ Ao final deste módulo, você terá construído com suas próprias mãos um **Pa
 
 ---
 
-## 🏗️ Arquitetura do Projeto Final
+## 🏗️ 1. Arquitetura do Sistema & Separação de Camadas
 
 ```
 src/
 ├── app/                  <-- Rotas (Next.js App Router / React Router)
-├── components/           <-- Componentes de Visão (UI atomic / Reutilizáveis)
+├── components/           <-- Componentes de Visão (UI Atomic / Reutilizáveis)
 ├── hooks/                <-- Custom Hooks para regras de negócio (useDebounce, useTelemetria)
 ├── services/             <-- Cliente HTTP de API com Interceptadores de Auth
 ├── stores/               <-- Estado Global leve com Zustand (Tema, Filtros)
@@ -30,9 +30,35 @@ src/
 └── utils/                <-- Utilitários (Formatadores de Moeda, Data, Debounce)
 ```
 
+| Camada | Tecnologia | Responsabilidade Principal |
+| :--- | :--- | :--- |
+| **Visão / UI** | React 19 + Tailwind/CSS | Renderização declarativa, layout responsivo e acessibilidade (a11y) |
+| **Server State** | TanStack Query v5 | Data fetching, cache cliente, polling de telemetria e optimistic updates |
+| **Client State** | Zustand | Estado global de preferências (Tema Dark/Light, Filtros de pesquisa) |
+| **Rede / Auth** | Axios / Fetch Wrapper | Injeção de Bearer Token e renovação automática via Refresh Token Interceptor |
+| **Testes** | Vitest + RTL + Playwright | Garantia de regressão zero em testes de componentes e fluxo E2E de ponta a ponta |
+
 ---
 
-## 📋 Requisitos do Projeto Final
+## 💻 2. Checklist de Validação para Produção
+
+### 1. Qualidade de Código & Tipagem
+- [ ] Compilação estática do TypeScript sem erros: `tsc -b`.
+- [ ] Linter sem nenhum aviso de alerta: `pnpm lint`.
+- [ ] NENHUM uso de `any` ou `console.log` esquecido no código de produção.
+
+### 2. Performance & Web Vitals
+- [ ] Pontuação no Google Lighthouse > 90 em Performance, Acessibilidade e SEO.
+- [ ] Code Splitting ativado em todas as rotas com `React.lazy` e `<Suspense>`.
+- [ ] Imagens com formato WebP/AVIF e dimensões `width`/`height` explícitas (Zero CLS).
+
+### 3. Segurança & Autenticação
+- [ ] Refresh token interceptor tratando resposta 401 sem loop infinito.
+- [ ] Formulários livres de vulnerabilidades XSS (sem `innerHTML` desprotegido).
+
+---
+
+## 📋 3. Requisitos do Projeto Final
 
 - [ ] Tela de Login com autenticação JWT e tratamento de erros.
 - [ ] Dashboard com Mapa Interativo mostrando a localização GPS atualizada dos caminhões em viagem.

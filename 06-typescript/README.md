@@ -1,7 +1,7 @@
 # 📚 Módulo 06 — TypeScript: Tipagem Estática, Generics & Utility Types
 
 > **Tempo estimado:** 12 a 15 horas  
-> **Objetivo:** Adicionar segurança de tipos estáticos às aplicações JavaScript, dominando a diferença entre **`interface` vs `type`**, **Generics (`<T>`)**, **Utility Types (`Partial`, `Pick`, `Omit`, `Record`)**, **Type Narrowing** e constantes imutáveis com **`as const`**.
+> **Objetivo:** Adicionar segurança de tipos estáticos às aplicações JavaScript, dominando a diferença entre **`interface` vs `type`**, **Generics (`<T>`)**, **Utility Types (`Partial`, `Pick`, `Omit`, `Record`, `Awaited`)**, **Type Narrowing** e constantes imutáveis com **`as const`**.
 
 ---
 
@@ -9,30 +9,29 @@
 
 Ao final deste módulo, você será capaz de:
 1. Compreender a diferença prática entre `interface` (expansível via declaração) e `type` (uniões e tipos complexos).
-2. Criar funções e estruturas reusáveis com **Generics (`<T>`)**.
+2. Criar funções e estruturas reusáveis com **Generics (`<T>`)** e restrições (`<T extends Record<string, unknown>>`).
 3. Utilizar **Utility Types** para evitar duplicar interfaces no projeto:
-   - `Partial<T>`: torna todos os campos opcionais.
-   - `Omit<T, K>`: remove campos específicos.
-   - `Pick<T, K>`: seleciona apenas determinados campos.
-   - `Record<K, T>`: mapeia chaves para tipos de valores.
+   - `Partial<T>`, `Required<T>`, `Readonly<T>`.
+   - `Pick<T, K>`, `Omit<T, K>`, `Record<K, T>`.
+   - `ReturnType<T>`, `Awaited<T>`.
 4. Aplicar **Type Narrowing** (`typeof`, `instanceof`, `in`, Discriminated Unions).
 
 ---
 
 ## 📖 1. Teoria & Conceitos Avançados
 
-### 1. `interface` vs `type`: Quando usar cada um?
+### 1. `interface` vs `type`: Matriz Comparativa
 
-* **`interface`**: Ideal para definir a forma de **Objetos** e contratos de classes. Suporta *Declaration Merging* (reabertura de interfaces por arquivos/bibliotecas externas).
-* **`type`**: Ideal para **Unions** (`type Status = "ATIVO" | "INATIVO"`), **Tuplas**, tipos primitivos e manipulações avançadas com `keyof` e Mapped Types.
+| Recurso | `interface` | `type` |
+| :--- | :---: | :---: |
+| **Modelagem de Objetos** | ✅ Excelente | ✅ Excelente |
+| **Unions (`string \| number`)** | ❌ Não suporta | ✅ Suporta nativamente |
+| **Declaration Merging (Reabertura)** | ✅ **SIM** (Permite estender libs de terceiros) | ❌ Não suporta |
+| **Mapeamento de Chaves / Tuplas** | ❌ Limitado | ✅ Suporta Mapped Types |
 
 ---
 
-## 🔬 2. Bastidores & Sob o Capô: Generics & Utility Types
-
-### Reutilização de Tipos com Utility Types
-
-Para evitar a duplicação de interfaces ao lidar com DTOs de criação, atualização e respostas da API do backend:
+## 🔬 2. Bastidores & Sob o Capô: Utility Types Matrix
 
 ```typescript
 export interface Motorista {
@@ -44,20 +43,26 @@ export interface Motorista {
   criadoEm: string;
 }
 
-// DTO de Criação: Remove 'id' e 'criadoEm' gerados pelo banco
+// 1. DTO de Criação: Remove 'id' e 'criadoEm' gerados pelo banco
 export type MotoristaCreateDTO = Omit<Motorista, "id" | "criadoEm">;
 
-// DTO de Atualização: ID obrigatório, demais campos opcionais
+// 2. DTO de Atualização: ID obrigatório, demais campos opcionais
 export type MotoristaUpdateDTO = Pick<Motorista, "id"> & Partial<Omit<Motorista, "id">>;
+
+// 3. Leitura Imutável: Garante que os campos não sofram atribuições acidentais
+export type MotoristaReadonly = Readonly<Motorista>;
+
+// 4. Mapeamento por Categoria: Mapeia status para mensagens de aviso
+export type MensagensStatus = Record<"ATIVO" | "INATIVO" | "BLOQUEADO", string>;
 ```
 
 ---
 
 ## 💻 3. Código em Ação: Como a IA faz vs Como o Sênior faz
 
-### Cenário: Tipagem de Resposta API Genérica
+### Cenário: Tipagem de Resposta API Genérica com Unidade Discriminada (Discriminated Union)
 
-#### ❌ Como a IA normalmente faz (Usa `any` - Cancela a checagem do compilador):
+#### ❌ Como a IA normalmente faz (Usa `any` ou tipos soltos sem discriminação):
 ```typescript
 // NUNCA use 'any'! Cancela o autocomplete e esconde erros no build:
 function processarResposta(data: any) {
@@ -65,21 +70,23 @@ function processarResposta(data: any) {
 }
 ```
 
-#### ✅ Como um Engenheiro Frontend Sênior faz (Generics `<T>` + Type Narrowing):
+#### ✅ Como um Engenheiro Frontend Sênior faz (Generics `<T>` + Discriminated Unions):
 ```typescript
-export interface ApiResponse<T> {
-  sucesso: boolean;
-  dados: T;
-  mensagem?: string;
-  timestamp: string;
-}
+export type EventoTelemetria =
+  | { tipo: "VELOCIDADE"; velocidadeKm: number; limiteExcedido: boolean }
+  | { tipo: "PARADA"; duracaoMinutos: number; localizacao: string }
+  | { tipo: "MANUTENCAO"; codigoErro: string };
 
-export function processarRespostaGenerica<T>(resposta: ApiResponse<T>): T | null {
-  if (!resposta.sucesso) {
-    console.error("Erro na API:", resposta.mensagem);
-    return null;
+// Type Narrowing com discriminação estrita:
+export function processarEvento(evento: EventoTelemetria): string {
+  switch (evento.tipo) {
+    case "VELOCIDADE":
+      return `Velocidade registrada: ${evento.velocidadeKm} km/h`;
+    case "PARADA":
+      return `Veículo parado em ${evento.localizacao} por ${evento.duracaoMinutos} min`;
+    case "MANUTENCAO":
+      return `Alerta de Manutenção! Código: ${evento.codigoErro}`;
   }
-  return resposta.dados;
 }
 ```
 

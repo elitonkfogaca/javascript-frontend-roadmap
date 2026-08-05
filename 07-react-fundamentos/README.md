@@ -11,18 +11,22 @@ Ao final deste módulo, você será capaz de:
 1. Compreender o modelo mental do React: **"A UI é uma função do Estado: `UI = f(State)`"**.
 2. Entender como a Virtual DOM realiza a reconciliação (*diffing algorithm*) e a importância vital de **keys únicas e estáveis** no `.map()`.
 3. Tratar o estado do React como **estritamente imutável** (nunca mutar arrays ou objetos do `useState` diretamente).
-4. Criar componentes limpos, reutilizáveis e fortemente tipados em TSX.
+4. Trabalhar com formulários controlados (*Controlled Components*) vs formulários não controlados (*Uncontrolled Components*).
 
 ---
 
 ## 📖 1. Teoria & Conceitos Avançados
 
-### 1. Reconciliação e Keys na Virtual DOM
+### 1. Reconciliação e Arquitetura do React Fiber
 
-O React mantém uma cópia leve do DOM na memória RAM chamada **Virtual DOM**. Quando o estado muda:
-1. O React cria uma nova Virtual DOM.
-2. Compara com a cópia anterior usando o algoritmo de **Reconciliação (React Fiber)**.
-3. Aplica no DOM real do navegador APENAS as diferenças encontradas.
+O React mantém uma cópia leve da árvore DOM em memória RAM chamada **Virtual DOM**. Quando o estado de um componente muda:
+
+```
+[ Estado Muda ] ──► [ Cria Nova Virtual DOM ] ──► [ Algoritmo Fiber Diffing (Compara com VDOM Antiga) ]
+                                                                       │
+                                                                       ▼
+                                                    [ Aplica APENAS as Mutações no DOM Real ]
+```
 
 > [!WARNING]
 > **Por que NUNCA usar `key={index}` ou `key={Math.random()}`?**  
@@ -30,26 +34,20 @@ O React mantém uma cópia leve do DOM na memória RAM chamada **Virtual DOM**. 
 
 ---
 
-## 🔬 2. Bastidores & Sob o Capô: Atualizações Assíncronas de Estado
+## 🔬 2. Bastidores & Sob o Capô: Controlled vs Uncontrolled Components
 
-### Batching Automático de Estados (Automatic Batching)
-
-O React agrupa múltiplas chamadas de `setState` que acontecem dentro do mesmo evento para disparar **uma única re-renderização** da tela (*Batching*).
-
-```tsx
-function handleClique() {
-  // O React NÃO re-renderiza 3 vezes! Ele agrupa tudo em 1 único re-render:
-  setNome("Carlos");
-  setAtivo(true);
-  setContador((prev) => prev + 1);
-}
-```
+| Recurso | Controlled Components (`useState`) | Uncontrolled Components (`useRef` / `FormData`) |
+| :--- | :--- | :--- |
+| **Fonte da Verdade** | Estado do React (`useState`) | O próprio elemento DOM nativo |
+| **Validação em Tempo Real** | ✅ Instantânea a cada tecla digitada | ⚡ Executada apenas no envio do formulário |
+| **Performance de Render** | Re-renderiza o componente a cada caractere | Zero re-renders durante a digitação! |
+| **Uso Ideal** | Autocomplete, validação visual em tempo real | Formulários gigantes de cadastro simples |
 
 ---
 
 ## 💻 3. Código em Ação: Como a IA faz vs Como o Sênior faz
 
-### Cenário: Atualizações de Objetos e Listas no Estado
+### Cenário: Atualizações de Objetos e Listas no Estado do React
 
 #### ❌ Como a IA normalmente faz (Muta o objeto direto - React não atualiza a tela):
 ```tsx
@@ -93,7 +91,7 @@ function inativar() {
 
 ## 📋 6. Checklist de Revisão
 
-- [ ] Entendo como a Virtual DOM e o algoritmo de reconciliação funcionam.
+- [ ] Entendo como a Virtual DOM e o algoritmo de reconciliação Fiber funcionam.
 - [ ] Sei atualizar estados de Objetos e Arrays sem mutar a referência antiga.
 - [ ] Todas as listas com `.map()` utilizam uma `key` única e estável (ex: `key={motorista.id}`).
 - [ ] Evito duplicação de dados derivados no `useState`.

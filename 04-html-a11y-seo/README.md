@@ -8,80 +8,81 @@
 ## 🎯 Objetivos de Aprendizagem
 
 Ao final deste módulo, você será capaz de:
-1. Eliminar a "Div-soup" (uso excessivo de `<div>`) substituindo por elementos semânticos (`<header>`, `<main>`, `<section>`, `<article>`, `<footer>`, `<aside>`).
-2. Garantir navegação 100% por teclado (`Tab`, `Enter`, `Space`) com foco visível e ordem de tabulação lógica (`tabindex`).
-3. Aplicar atributos ARIA para componentes dinâmicos (ex: `aria-expanded` para menus sanfona/modais e `aria-live="polite"` para alertas de telemetria).
-4. Otimizar SEO e acessibilidade com meta tags essenciais, OpenGraph e hierarquia estrita de títulos (`<h1>` único por página).
+1. Eliminar a "Div-soup" (uso desmedido de `<div>`) organizando a página com HTML5 semântico (`<header>`, `<main>`, `<section>`, `<article>`, `<footer>`, `<aside>`).
+2. Garantir navegação 100% por teclado (`Tab`, `Enter`, `Space`) com foco visível e ordem lógica de tabulação (`tabindex`).
+3. Aplicar atributos ARIA para componentes dinâmicos (ex: `aria-expanded` para menus/modais e `aria-live="polite"` para alertas de telemetria).
+4. Compreender as métricas **Core Web Vitals** (LCP, INP, CLS) do Google e sua influência direta no posicionamento de SEO.
 
 ---
 
 ## 📖 1. Teoria & Conceitos Avançados
 
-### 1. Elementos Semânticos vs Elementos Genéricos
+### 1. Mapeamento de Tags Semânticas & WAI-ARIA Default Roles
 
-* **Elementos Semânticos**: Informam ao navegador, ao leitor de tela e aos robôs de busca (Googlebot) o **significado exato do seu conteúdo**.
-* **`<main>`**: O conteúdo principal exclusivo da página. Deve existir APENAS UM por página.
-* **`<article>`**: Um bloco de conteúdo independente e reutilizável (ex: um card de motorista, um post).
-* **`<section>`**: Um agrupamento temático de conteúdo, geralmente iniciado por um título (`<h2>` a `<h6>`).
+| Tag HTML5 | Papel WAI-ARIA Nativo (Default Role) | Significado Semântico | Comportamento do Leitor de Tela |
+| :--- | :--- | :--- | :--- |
+| `<header>` | `banner` | Cabeçalho do documento ou seção | Anuncia início da área de topo |
+| `<main>` | `main` | Conteúdo principal (APENAS 1 por página) | Permite ao usuário pular direto para o conteúdo |
+| `<nav>` | `navigation` | Bloco de links de navegação | Permite navegação por atalho entre menus |
+| `<article>` | `article` | Bloco auto-contido e independente | Anuncia um item completo de informação |
+| `<aside>` | `complementary` | Conteúdo secundário/lateral | Anuncia bloco complementar |
+| `<footer>` | `contentinfo` | Rodapé com informações legais/créditos | Anuncia dados de rodapé |
 
 ---
 
-## 🔬 2. Bastidores & Sob o Capô: Accessibility Tree & ARIA
-
-### 1. A Árvore de Acessibilidade (Accessibility Tree)
-
-Assim como o navegador cria a **DOM Tree** a partir do HTML, ele cria em paralelo a **Accessibility Tree**, que é consumida por leitores de tela (ex: NVDA, JAWS, VoiceOver).
+## 🔬 2. Bastidores & Sob o Capô: Métricas Core Web Vitals
 
 ```
-HTML Semântico:
-<button aria-label="Excluir Motorista Carlos">🗑️</button>
-
-Accessibility Tree gerada:
-Role: button
-Name: "Excluir Motorista Carlos"
-State: focusable
-```
-
-### 2. Região Viva (ARIA Live Regions)
-
-Quando o JavaScript insere um novo alerta de sucesso na tela sem recarregar a página, um usuário cego utilizando leitor de tela não saberá que o alerta apareceu.
-
-```html
-<!-- aria-live="polite" faz o leitor de tela narrar a mensagem assim que o usuário terminar a fala atual -->
-<div id="alerta-status" aria-live="polite" class="sr-only"></div>
+┌────────────────────────────────────────────────────────────────────────────────────────┐
+│                              CORE WEB VITALS (META DE QUALIDADE)                       │
+├────────────────────────────────┬──────────────────────────┬────────────────────────────┤
+│ LCP (Largest Contentful Paint) │ INP (Interaction to Next Paint) │ CLS (Cumulative Layout Shift) │
+├────────────────────────────────┼──────────────────────────┼────────────────────────────┤
+│ Carregamento do maior bloco    │ Resposta ao clique/tecla │ Estabilidade visual        │
+│ 🟢 Ideal: < 2.5s               │ 🟢 Ideal: < 200ms        │ 🟢 Ideal: < 0.1            │
+└────────────────────────────────┴──────────────────────────┴────────────────────────────┘
 ```
 
 ---
 
 ## 💻 3. Código em Ação: Como a IA faz vs Como o Sênior faz
 
-### Cenário: Componente de Modal / Menu Sanfona Acessível
+### Cenário: Componente Modal Acessível com Trava de Foco (Focus Trap)
 
-#### ❌ Como a IA normalmente faz (Inacessível para leitores de tela e teclado):
+#### ❌ Como a IA normalmente faz (Div flutuante inacessível por leitor de tela ou teclado):
 ```html
-<!-- Péssima acessibilidade: Div clicável, sem suporte a teclado e invisível para leitor de tela! -->
-<div class="menu-item" onclick="toggleMenu()">
-  Opções da Frota
+<!-- Ruim: Div sem papel ARIA, invisível para teclado e sem aria-modal! -->
+<div class="modal" onclick="fecharModal()">
+  <div class="conteudo">
+    <h3>Confirmar Exclusão</h3>
+    <span onclick="confirmar()">Sim</span>
+  </div>
 </div>
 ```
 
-#### ✅ Como um Engenheiro Frontend Sênior faz (Nativo & Acessível):
+#### ✅ Como um Engenheiro Frontend Sênior faz (Modal WAI-ARIA Completo):
 ```html
-<!-- Botão nativo com estado ARIA que avisa leitores de tela se o menu está aberto ou fechado! -->
-<button 
-  type="button"
-  class="btn-menu"
-  aria-expanded="false"
-  aria-controls="menu-frota-dropdown"
-  onclick="toggleMenu()"
+<!-- Dialog Nativo com papel ARIA, título associado e controle de escopo: -->
+<div 
+  id="modal-confirmacao" 
+  role="dialog" 
+  aria-modal="true" 
+  aria-labelledby="modal-titulo"
+  aria-describedby="modal-descricao"
+  class="modal-backdrop"
 >
-  Opções da Frota
-</button>
+  <div class="modal-card">
+    <h2 id="modal-titulo">Confirmar Exclusão de Motorista</h2>
+    <p id="modal-descricao">Esta ação desativará o motorista no sistema. Deseja continuar?</p>
 
-<ul id="menu-frota-dropdown" hidden>
-  <li><a href="/motoristas">Motoristas</a></li>
-  <li><a href="/relatorios">Relatórios</a></li>
-</ul>
+    <div class="flex gap-4">
+      <button type="button" id="btn-cancelar" onclick="fecharModal()">Cancelar</button>
+      <button type="button" id="btn-confirmar" onclick="confirmarExclusao()" class="btn-danger">
+        Sim, Confirmar
+      </button>
+    </div>
+  </div>
+</div>
 ```
 
 ---
@@ -95,11 +96,11 @@ Quando o JavaScript insere um novo alerta de sucesso na tela sem recarregar a p�
 
 ## ❓ 5. Perguntas de Entrevista Técnica
 
-1. **Por que o atributo `alt` em imagens é obrigatório e qual a diferença entre `alt="imagem"` e `alt=""`?**  
-   *Resposta esperada:* O `alt` descreve o conteúdo da imagem para leitores de tela e quando a imagem falha ao carregar. `alt="imagem"` é ruim pois não descreve nada. `alt=""` (string vazia) indica que a imagem é puramente decorativa e deve ser ignorada pelos leitores de tela.
+1. **Por que você não deve usar `tabindex="5"` (valores maiores que 0)?**  
+   *Resposta esperada:* Atribuir valores maiores que 0 força uma ordem de tabulação arbitrária que ignora a estrutura visual do DOM. Isso confunde usuários que navegam por teclado e quebra o fluxo natural da página. Use `tabindex="0"` para tornar um elemento focável na ordem natural ou `tabindex="-1"` para permitir foco programático via JS.
 
-2. **O que são os indicadores Core Web Vitals do Google (LCP, INP, CLS)?**  
-   *Resposta esperada:* **LCP (Largest Contentful Paint)** mede o tempo de carregamento do maior bloco visual. **INP (Interaction to Next Paint)** mede a capacidade de resposta da página aos cliques/teclas do usuário. **CLS (Cumulative Layout Shift)** mede a estabilidade visual (elementos pulando na tela durante o carregamento).
+2. **O que é o indicador CLS (Cumulative Layout Shift) e como evitar que ele aconteça?**  
+   *Resposta esperada:* CLS mede mudanças inesperadas no layout durante o carregamento. Para evitá-lo, defina sempre `width` e `height` explícitos em elementos `<img>` e `<iframe>`, reserve espaço em tela para anúncios ou skeletons e evite inserir elementos acima de conteúdos já renderizados.
 
 ---
 

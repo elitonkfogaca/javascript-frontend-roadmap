@@ -17,34 +17,29 @@ Ao final deste módulo, você será capaz de:
 
 ## 📖 1. Teoria & Conceitos Avançados
 
-### 1. O Problema do Prop Drilling vs Zustand
+### 1. Matriz de Escolha de Gerenciamento de Estado
 
-```
-Prop Drilling (Ruim):
-[ App ] (Estado do Tema)
-   └─► [ Layout ] (Não usa o tema, mas repassa prop)
-          └─► [ Header ] (Não usa, mas repassa)
-                 └─► [ UserMenu ] (Não usa, repassa)
-                        └─► [ ThemeToggle ] (Usa a prop!)
-
-Zustand Store (Ideal):
-[ App ]
-   └─► [ Layout ]
-          └─► [ Header ]
-                 └─► [ ThemeToggle ] ◄── Conecta direto no Zustand em 1 linha!
-```
+| Solução | Arquitetura | Re-renders | Boilerplate | Uso Ideal |
+| :--- | :--- | :--- | :--- | :--- |
+| **`useState` / `useReducer`** | Local ao Componente | Apenas na árvore local | 🟢 Mínimo | Modais, inputs, abas locais |
+| **Context API Nativa** | Dentro da Árvore React | 🔴 **Re-renderiza todos os inscritos** no Provider | 🟡 Médio | Dados estáticos (Tema, Idioma) |
+| **Zustand** | **Fora da Árvore React** (Subscrições) | 🟢 **Apenas se o seletor atômico mudar** | 💎 Quase Zero | **Estado Global da Aplicação** |
+| **Redux Toolkit** | Centralizado estrito | 🟢 Otimizado via seletores | 🔴 Alto | Aplicações legadas enterprise |
 
 ---
 
-## 🔬 2. Bastidores & Sob o Capô: Re-renders & Seletores Atômicos
+## 🔬 2. Bastidores & Sob o Capô: Subscrições Fora da Árvore React no Zustand
 
-Diferente da Context API nativa do React (que por padrão re-renderiza TODOS os componentes inscritos no Contexto quando QUALQUER propriedade do valor muda), o **Zustand** utiliza subscrições diretas fora da árvore do React.
+```
+Context API (Re-renders Globais):
+[ Provider (valor mudou) ]
+   ├──► [ Componente A (usa valor A) ] -> Re-renderiza!
+   └──► [ Componente B (usa valor B) ] -> RE-RENDERIZA MESMO SEM MUDAR B!
 
-Ao passar um **seletor atômico**, o componente só re-renderiza se AVALIAÇÃO DAQUELE CAMPO ESPECÍFICO MUDAR:
-
-```tsx
-// O componente só re-renderiza se a propriedade 'tema' mudar! Mudanças em 'usuario' são ignoradas:
-const tema = useFrotaStore((state) => state.tema);
+Zustand (Subscrição Atômica por Ponteiro):
+[ Store Zustand (Fora do React) ]
+   ├──► Subscrição Direta A ──► [ Componente A (seletor A) ] -> Re-renderiza APENAS se A mudar!
+   └──► Subscrição Direta B ──► [ Componente B (seletor B) ] -> Permanece intacto!
 ```
 
 ---
